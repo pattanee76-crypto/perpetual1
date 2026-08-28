@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ห้องสอบบัญชีการเงิน ปวส. - ครูพัฒน์</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { 
+      font-family: 'Prompt', sans-serif; 
+      user-select: none;
+      -webkit-user-select: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 p-4 md:p-8" oncontextmenu="return false;">
+
+  <!-- Header -->
+  <header class="max-w-5xl mx-auto bg-white rounded-2xl p-6 shadow-sm border border-slate-200 mb-6 text-center">
+    <div class="inline-block bg-rose-100 text-rose-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-2">
+      🔒 ระบบสอบออนไลน์: Anti-Cheat & Dynamic Rows
+    </div>
+    <h1 class="text-2xl md:text-3xl font-bold text-slate-900">แบบทดสอบสมุดรายวันทั่วไป (Perpetual + VAT 7%)</h1>
+    <p class="text-slate-500 text-sm mt-1">วิชาการบัญชีการเงิน ระดับชั้น ปวส. | ครูพัฒน์</p>
+  </header>
+
+  <!-- Student Info Card -->
+  <div id="studentInfoBox" class="max-w-5xl mx-auto bg-white rounded-2xl p-6 shadow-sm border border-slate-200 mb-6">
+    <h2 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+      <span>👤</span> ข้อมูลนักศึกษาผู้เข้าสอบ
+    </h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อ - นามสกุล *</label>
+        <input type="text" id="stdName" placeholder="เช่น นายสมชาย ใจดี" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">ระดับชั้น / ห้อง *</label>
+        <input type="text" id="stdClass" placeholder="เช่น ปวส.1 การบัญชี ห้อง 2" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">เลขที่ *</label>
+        <input type="number" id="stdNo" placeholder="เช่น 15" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+      </div>
+    </div>
+    <div id="warningMsg" class="text-xs text-rose-600 font-semibold mt-3 hidden">
+      ⚠️ กรุณากรอกข้อมูลนักศึกษาให้ครบถ้วนก่อนส่งข้อสอบนะลูก!
+    </div>
+  </div>
+
+  <!-- Exam Container -->
+  <main id="examContainer" class="max-w-5xl mx-auto space-y-6">
+    
+    <!-- Navigation -->
+    <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-2">
+        <button onclick="changeTx(-1)" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-lg font-medium text-sm transition">◀ ข้อก่อนหน้า</button>
+        <button onclick="changeTx(1)" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-lg font-medium text-sm transition">ข้อถัดไป ▶</button>
+      </div>
+      <div class="text-sm font-semibold text-slate-700">
+        ข้อที่: <span id="currentTxNum" class="text-blue-600 font-bold text-base">1</span> / 20
+      </div>
+      <div>
+        <select id="jumpSelect" onchange="jumpToTx(this.value)" class="text-sm bg-slate-50 border border-slate-300 rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none">
+        </select>
+      </div>
+    </div>
+
+    <!-- Transaction Question Card -->
+    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+      <div class="flex items-center justify-between border-b pb-3 mb-4">
+        <span id="txDate" class="text-blue-600 font-bold text-base">วันที่ 1 ม.ค. 25x7</span>
+        <span class="text-xs bg-slate-100 text-slate-600 px-3 py-1 rounded-md font-mono font-semibold">ข้อที่ <span id="badgeNum">1</span>/20</span>
+      </div>
+      <p id="txDescription" class="text-base md:text-lg text-slate-800 font-medium leading-relaxed">
+        กำลังโหลดโจทย์...
+      </p>
+    </div>
+
+    <!-- Journal Entry Worksheet (Dynamic Rows) -->
+    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-base font-bold text-slate-900">บันทึกสมุดรายวันทั่วไป</h2>
+        <span id="rowHint" class="text-xs text-blue-600 bg-blue-50 px-2 py-1 rounded-md font-medium"></span>
+      </div>
+      
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b-2 border-slate-200 text-slate-600 bg-slate-50">
+              <th class="py-2.5 px-3 w-12 text-center">แถว</th>
+              <th class="py-2.5 px-3">ชื่อบัญชี</th>
+              <th class="py-2.5 px-3 w-40 text-right">เดบิต (Dr.)</th>
+              <th class="py-2.5 px-3 w-40 text-right">เครดิต (Cr.)</th>
+            </tr>
+          </thead>
+          <tbody id="journalRows">
+          </tbody>
+          <tfoot>
+            <tr class="border-t-2 border-slate-300 font-semibold bg-slate-50">
+              <td colspan="2" class="py-3 px-3 text-right">รวม:</td>
+              <td id="sumDebit" class="py-3 px-3 text-right text-blue-600 font-mono">0.00</td>
+              <td id="sumCredit" class="py-3 px-3 text-right text-blue-600 font-mono">0.00</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- Footer Buttons -->
+      <div class="mt-6 flex flex-wrap items-center justify-between gap-4 border-t pt-4">
+        <button onclick="clearCurrentTx()" class="text-slate-400 hover:text-rose-500 text-xs transition">
+          🗑️ ล้างคำตอบข้อนี้
+        </button>
+        <button onclick="confirmSubmitExam()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-8 py-3 rounded-xl shadow-lg transition">
+          🚀 ส่งข้อสอบทั้งหมด (20 ข้อ)
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Final Score Modal -->
+  <div id="scoreModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl p-8 max-w-md w-full text-center shadow-2xl border border-slate-200">
+      <div class="w-16 h-16 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-4">
+        📋
+      </div>
+      <h3 class="text-2xl font-bold text-slate-900 mb-1">ผลการทดสอบ</h3>
+      <p class="text-xs text-slate-400 mb-6 font-mono" id="submitTimestamp"></p>
+      
+      <div class="bg-slate-50 rounded-2xl p-4 text-left text-sm space-y-2 mb-6 border border-slate-200">
+        <div><b class="text-slate-600">ชื่อ-นามสกุล:</b> <span id="resName" class="text-slate-900 font-medium"></span></div>
+        <div><b class="text-slate-600">ระดับชั้น:</b> <span id="resClass" class="text-slate-900 font-medium"></span></div>
+        <div><b class="text-slate-600">เลขที่:</b> <span id="resNo" class="text-slate-900 font-medium"></span></div>
+        <div><b class="text-slate-600">สลับหน้าจอ (เตือน):</b> <span id="resWarnings" class="text-rose-600 font-bold">0</span> ครั้ง</div>
+      </div>
+
+      <div class="p-6 bg-blue-50 rounded-2xl border border-blue-100 mb-6">
+        <div class="text-xs font-semibold text-blue-600 uppercase tracking-wider">คะแนนรวมที่ได้</div>
+        <div class="text-5xl font-extrabold text-blue-700 my-2">
+          <span id="finalScore">0</span> <span class="text-xl font-medium text-slate-400">/ 20</span>
+        </div>
+        <div id="scoreFeedback" class="text-sm font-semibold text-slate-700 mt-2"></div>
+      </div>
+
+      <button onclick="window.location.reload()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-medium py-3 rounded-xl transition text-sm">
+        เสร็จสิ้นการสอบ / ปิดหน้านี้
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // 1. Chart of Accounts (รวมบัญชีปิดภาษีสรรพากรเรียบร้อย)
+    const accounts = [
+      "",
+      "เงินสด",
+      "เงินฝากธนาคาร",
+      "ลูกหนี้การค้า",
+      "ลูกหนี้กรมสรรพากร",
+      "สินค้าคงเหลือ",
+      "ภาษีซื้อ",
+      "วัสดุสำนักงาน",
+      "อุปกรณ์สำนักงาน",
+      "เจ้าหนี้การค้า",
+      "เจ้าหนี้กรมสรรพากร",
+      "ภาษีขาย",
+      "ทุน-นายพัฒน์",
+      "ขายสินค้า",
+      "รับคืนสินค้า",
+      "ส่วนลดจ่าย",
+      "ต้นทุนขาย",
+      "ค่าเช่าร้าน",
+      "ค่าโฆษณา",
+      "เงินเดือนพนักงาน",
+      "ค่าสาธารณูปโภค"
+    ];
+
+    // 2. 20 Items - รายการที่ 20 คือการปิดบัญชีภาษีซื้อ-ภาษีขาย ประจำเดือนมกราคม
+    const transactions = [
+      { id: 1, date: "1 ม.ค. 25x7", desc: "นายพัฒน์นำเงินสด 200,000 บาท และสินค้าคงเหลือ 50,000 บาท มาลงทุนจัดตั้งกิจการ", answer: [{ acc: "เงินสด", dr: 200000, cr: 0 }, { acc: "สินค้าคงเหลือ", dr: 50000, cr: 0 }, { acc: "ทุน-นายพัฒน์", dr: 0, cr: 250000 }] },
+      { id: 2, date: "2 ม.ค. 25x7", desc: "จ่ายเช็คค่าเช่าอาคารสำนักงานและหน้าร้าน 15,000 บาท ภาษีมูลค่าเพิ่ม 7%", answer: [{ acc: "ค่าเช่าร้าน", dr: 15000, cr: 0 }, { acc: "ภาษีซื้อ", dr: 1050, cr: 0 }, { acc: "เงินฝากธนาคาร", dr: 0, cr: 16050 }] },
+      { id: 3, date: "4 ม.ค. 25x7", desc: "ซื้อสินค้าเป็นเงินเชื่อจาก บจก.สยาม 60,000 บาท ภาษีมูลค่าเพิ่ม 7% เงื่อนไข 2/10, n/30", answer: [{ acc: "สินค้าคงเหลือ", dr: 60000, cr: 0 }, { acc: "ภาษีซื้อ", dr: 4200, cr: 0 }, { acc: "เจ้าหนี้การค้า", dr: 0, cr: 64200 }] },
+      { id: 4, date: "5 ม.ค. 25x7", desc: "จ่ายค่าขนส่งเข้าสินค้าที่ซื้อเมื่อวันที่ 4 ม.ค. เป็นเงินสด 1,500 บาท", answer: [{ acc: "สินค้าคงเหลือ", dr: 1500, cr: 0 }, { acc: "เงินสด", dr: 0, cr: 1500 }] },
+      { id: 5, date: "7 ม.ค. 25x7", desc: "ส่งคืนสินค้าชำรุดให้ บจก.สยาม (จากการซื้อวันที่ 4 ม.ค.) ราคา 5,000 บาท ภาษีมูลค่าเพิ่ม 7%", answer: [{ acc: "เจ้าหนี้การค้า", dr: 5350, cr: 0 }, { acc: "สินค้าคงเหลือ", dr: 0, cr: 5000 }, { acc: "ภาษีซื้อ", dr: 0, cr: 350 }] },
+      { id: 6, date: "9 ม.ค. 25x7", desc: "ขายสินค้าเป็นเงินสด 30,000 บาท ภาษีมูลค่าเพิ่ม 7% (ราคาทุนของสินค้า 18,000 บาท)", answer: [{ acc: "เงินสด", dr: 32100, cr: 0 }, { acc: "ขายสินค้า", dr: 0, cr: 30000 }, { acc: "ภาษีขาย", dr: 0, cr: 2100 }, { acc: "ต้นทุนขาย", dr: 18000, cr: 0 }, { acc: "สินค้าคงเหลือ", dr: 0, cr: 18000 }] },
+      { id: 7, date: "11 ม.ค. 25x7", desc: "ขายสินค้าเป็นเงินเชื่อให้ร้านโมเดิร์น 50,000 บาท ภาษีมูลค่าเพิ่ม 7% เงื่อนไข 1/10, n/30 (ราคาทุน 30,000 บาท)", answer: [{ acc: "ลูกหนี้การค้า", dr: 53500, cr: 0 }, { acc: "ขายสินค้า", dr: 0, cr: 50000 }, { acc: "ภาษีขาย", dr: 0, cr: 3500 }, { acc: "ต้นทุนขาย", dr: 30000, cr: 0 }, { acc: "สินค้าคงเหลือ", dr: 0, cr: 30000 }] },
+      { id: 8, date: "13 ม.ค. 25x7", desc: "จ่ายเช็คชำระหนี้ทั้งหมดให้ บจก.สยาม (จากการซื้อวันที่ 4 ม.ค.) ภายในกำหนดส่วนลดเงินสด 2%", answer: [{ acc: "เจ้าหนี้การค้า", dr: 58850, cr: 0 }, { acc: "สินค้าคงเหลือ", dr: 0, cr: 1100 }, { acc: "ภาษีซื้อ", dr: 0, cr: 77 }, { acc: "เงินฝากธนาคาร", dr: 0, cr: 57673 }] },
+      { id: 9, date: "15 ม.ค. 25x7", desc: "รับคืนสินค้าจากร้านโมเดิร์น (ขายวันที่ 11 ม.ค.) จำนวน 4,000 บาท ภาษีมูลค่าเพิ่ม 7% (ราคาทุน 2,400 บาท)", answer: [{ acc: "รับคืนสินค้า", dr: 4000, cr: 0 }, { acc: "ภาษีขาย", dr: 280, cr: 0 }, { acc: "ลูกหนี้การค้า", dr: 0, cr: 4280 }, { acc: "สินค้าคงเหลือ", dr: 2400, cr: 0 }, { acc: "ต้นทุนขาย", dr: 0, cr: 2400 }] },
+      { id: 10, date: "17 ม.ค. 25x7", desc: "ซื้ออุปกรณ์สำนักงานเป็นเงินเชื่อ 20,000 บาท ภาษีมูลค่าเพิ่ม 7% จากร้านออฟฟิศมาร์ท", answer: [{ acc: "อุปกรณ์สำนักงาน", dr: 20000, cr: 0 }, { acc: "ภาษีซื้อ", dr: 1400, cr: 0 }, { acc: "เจ้าหนี้การค้า", dr: 0, cr: 21400 }] },
+      { id: 11, date: "19 ม.ค. 25x7", desc: "รับชำระหนี้จากร้านโมเดิร์นทั้งหมดเป็นเงินโอนเข้าบัญชีธนาคาร ภายในกำหนดส่วนลด 1%", answer: [{ acc: "เงินฝากธนาคาร", dr: 48727.80, cr: 0 }, { acc: "ส่วนลดจ่าย", dr: 460, cr: 0 }, { acc: "ภาษีขาย", dr: 32.20, cr: 0 }, { acc: "ลูกหนี้การค้า", dr: 0, cr: 49220 }] },
+      { id: 12, date: "20 ม.ค. 25x7", desc: "ซื้อสินค้าเป็นเงินสด 25,000 บาท ภาษีมูลค่าเพิ่ม 7%", answer: [{ acc: "สินค้าคงเหลือ", dr: 25000, cr: 0 }, { acc: "ภาษีซื้อ", dr: 1750, cr: 0 }, { acc: "เงินสด", dr: 0, cr: 26750 }] },
+      { id: 13, date: "22 ม.ค. 25x7", desc: "จ่ายค่าโฆษณาผ่านบัญชีเงินฝากธนาคาร 6,000 บาท ภาษีมูลค่าเพิ่ม 7%", answer: [{ acc: "ค่าโฆษณา", dr: 6000, cr: 0 }, { acc: "ภาษีซื้อ", dr: 420, cr: 0 }, { acc: "เงินฝากธนาคาร", dr: 0, cr: 6420 }] },
+      { id: 14, date: "24 ม.ค. 25x7", desc: "ขายสินค้าเป็นเงินเชื่อให้ บจก.ไทยรุ่ง 80,000 บาท ภาษีมูลค่าเพิ่ม 7% (ราคาทุน 48,000 บาท)", answer: [{ acc: "ลูกหนี้การค้า", dr: 85600, cr: 0 }, { acc: "ขายสินค้า", dr: 0, cr: 80000 }, { acc: "ภาษีขาย", dr: 0, cr: 5600 }, { acc: "ต้นทุนขาย", dr: 48000, cr: 0 }, { acc: "สินค้าคงเหลือ", dr: 0, cr: 48000 }] },
+      { id: 15, date: "26 ม.ค. 25x7", desc: "ซื้อวัสดุสำนักงานเป็นเงินสด 2,000 บาท ภาษีมูลค่าเพิ่ม 7%", answer: [{ acc: "วัสดุสำนักงาน", dr: 2000, cr: 0 }, { acc: "ภาษีซื้อ", dr: 140, cr: 0 }, { acc: "เงินสด", dr: 0, cr: 2140 }] },
+      { id: 16, date: "27 ม.ค. 25x7", desc: "จ่ายเช็คชำระหนี้ค่าอุปกรณ์สำนักงานให้ร้านออฟฟิศมาร์ททั้งหมด (จากวันที่ 17 ม.ค.)", answer: [{ acc: "เจ้าหนี้การค้า", dr: 21400, cr: 0 }, { acc: "เงินฝากธนาคาร", dr: 0, cr: 21400 }] },
+      { id: 17, date: "28 ม.ค. 25x7", desc: "เจ้าของร้านถอนสินค้าคงเหลือไปใช้ส่วนตัว ราคาทุน 3,000 บาท (ภาษีมูลค่าเพิ่ม 7%)", answer: [{ acc: "ทุน-นายพัฒน์", dr: 3210, cr: 0 }, { acc: "สินค้าคงเหลือ", dr: 0, cr: 3000 }, { acc: "ภาษีขาย", dr: 0, cr: 210 }] },
+      { id: 18, date: "29 ม.ค. 25x7", desc: "รับชำระหนี้จาก บจก.ไทยรุ่ง (จากวันที่ 24 ม.ค.) ครึ่งหนึ่งเป็นเงินโอนเข้าธนาคาร", answer: [{ acc: "เงินฝากธนาคาร", dr: 42800, cr: 0 }, { acc: "ลูกหนี้การค้า", dr: 0, cr: 42800 }] },
+      { id: 19, date: "30 ม.ค. 25x7", desc: "โอนเงินจากธนาคารจ่ายเงินเดือนพนักงานประจำเดือน 28,000 บาท", answer: [{ acc: "เงินเดือนพนักงาน", dr: 28000, cr: 0 }, { acc: "เงินฝากธนาคาร", dr: 0, cr: 28000 }] },
+      { 
+        id: 20, 
+        date: "31 ม.ค. 25x7", 
+        desc: "ปิดบัญชีภาษีซื้อและภาษีขายประจำเดือนมกราคม เข้าบัญชีลูกหนี้หรือเจ้าหนี้กรมสรรพากร (คำนวณจากยอดรวมภาษีซื้อและภาษีขายของทั้งเดือน)", 
+        // สรุปยอดภาษีทั้งเดือน:
+        // ภาษีขายสุทธิ = 2,100 + 3,500 + 5,600 + 210 - (280 [รับคืน] + 32.20 [ส่วนลดจ่าย]) = 11,097.80
+        // ภาษีซื้อสุทธิ = 1,050 + 4,200 + 1,400 + 1,750 + 420 + 140 - (350 [ส่งคืน] + 77 [ส่วนลดรับ]) = 8,533.00
+        // ผลต่าง: ภาษีขายมากกว่าภาษีซื้อ = เจ้าหนี้กรมสรรพากร 2,564.80
+        answer: [
+          { acc: "ภาษีขาย", dr: 11097.80, cr: 0 },
+          { acc: "ภาษีซื้อ", dr: 0, cr: 8533.00 },
+          { acc: "เจ้าหนี้กรมสรรพากร", dr: 0, cr: 2564.80 }
+        ] 
+      }
+    ];
+
+    let currentIndex = 0;
+    let studentAnswers = Array.from({ length: 20 }, () => []);
+    let switchTabCount = 0;
+
+    // --- Anti-Cheat Engine ---
+    document.addEventListener('copy', (e) => { e.preventDefault(); alert("⚠️ ไม่อนุญาตให้คัดลอกข้อความในห้องสอบนะจ๊ะ!"); });
+    document.addEventListener('paste', (e) => { e.preventDefault(); });
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && ['c', 'v', 'u', 's', 'p'].includes(e.key.toLowerCase())) {
+        e.preventDefault();
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        switchTabCount++;
+        alert(`🚨 คำเตือนจากครูพัฒน์: ตรวจพบการสลับหน้าจอ/เปิดแท็บอื่นครั้งที่ ${switchTabCount}! ระบบบันทึกพฤติกรรมนี้ไว้แล้วนะลูก`);
+      }
+    });
+
+    // --- Init App ---
+    function init() {
+      const jumpSelect = document.getElementById("jumpSelect");
+      transactions.forEach((tx, idx) => {
+        const opt = document.createElement("option");
+        opt.value = idx;
+        opt.textContent = `ข้อที่ ${tx.id} (${tx.date})`;
+        jumpSelect.appendChild(opt);
+      });
+
+      loadTx(0);
+    }
+
+    // Dynamic Row Generation Based on Question Expected Rows
+    function renderDynamicRows(rowCount) {
+      const tbody = document.getElementById("journalRows");
+      tbody.innerHTML = "";
+      for (let i = 0; i < rowCount; i++) {
+        const tr = document.createElement("tr");
+        tr.className = "border-b border-slate-100";
+        tr.innerHTML = `
+          <td class="py-2 px-3 text-center text-slate-400 text-xs">${i+1}</td>
+          <td class="py-2 px-3">
+            <select id="acc_${i}" onchange="saveCurrentTxState()" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+              ${accounts.map(a => `<option value="${a}">${a === "" ? "-- เลือกบัญชี --" : a}</option>`).join("")}
+            </select>
+          </td>
+          <td class="py-2 px-3">
+            <input type="number" id="dr_${i}" oninput="saveCurrentTxState()" placeholder="0.00" step="any" class="w-full text-right bg-slate-50 border border-slate-300 rounded-lg p-2 text-sm font-mono focus:ring-2 focus:ring-blue-500 outline-none">
+          </td>
+          <td class="py-2 px-3">
+            <input type="number" id="cr_${i}" oninput="saveCurrentTxState()" placeholder="0.00" step="any" class="w-full text-right bg-slate-50 border border-slate-300 rounded-lg p-2 text-sm font-mono focus:ring-2 focus:ring-blue-500 outline-none">
+          </td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function loadTx(idx) {
+      currentIndex = idx;
+      const tx = transactions[idx];
+      const rowCount = tx.answer.length; // จำนวนแถวพอดีตามเฉลยเป๊ะ
+
+      document.getElementById("currentTxNum").textContent = tx.id;
+      document.getElementById("badgeNum").textContent = tx.id;
+      document.getElementById("txDate").textContent = tx.date;
+      document.getElementById("txDescription").textContent = tx.desc;
+      document.getElementById("jumpSelect").value = idx;
+      document.getElementById("rowHint").textContent = `รายการนี้มี ${rowCount} บรรทัด`;
+
+      renderDynamicRows(rowCount);
+
+      // Populate previously saved input
+      const saved = studentAnswers[idx] || [];
+      for (let i = 0; i < rowCount; i++) {
+        const row = saved[i] || { acc: "", dr: "", cr: "" };
+        document.getElementById(`acc_${i}`).value = row.acc || "";
+        document.getElementById(`dr_${i}`).value = row.dr !== "" && row.dr !== undefined ? row.dr : "";
+        document.getElementById(`cr_${i}`).value = row.cr !== "" && row.cr !== undefined ? row.cr : "";
+      }
+      updateRowTotals();
+    }
+
+    function saveCurrentTxState() {
+      const rowCount = transactions[currentIndex].answer.length;
+      let rows = [];
+      for (let i = 0; i < rowCount; i++) {
+        const acc = document.getElementById(`acc_${i}`).value;
+        const dr = document.getElementById(`dr_${i}`).value;
+        const cr = document.getElementById(`cr_${i}`).value;
+        rows.push({ acc, dr, cr });
+      }
+      studentAnswers[currentIndex] = rows;
+      updateRowTotals();
+    }
+
+    function updateRowTotals() {
+      const rowCount = transactions[currentIndex].answer.length;
+      let drSum = 0;
+      let crSum = 0;
+      for (let i = 0; i < rowCount; i++) {
+        drSum += parseFloat(document.getElementById(`dr_${i}`).value) || 0;
+        crSum += parseFloat(document.getElementById(`cr_${i}`).value) || 0;
+      }
+      document.getElementById("sumDebit").textContent = drSum.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+      document.getElementById("sumCredit").textContent = crSum.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    }
+
+    function changeTx(delta) {
+      saveCurrentTxState();
+      const nextIdx = currentIndex + delta;
+      if (nextIdx >= 0 && nextIdx < transactions.length) {
+        loadTx(nextIdx);
+      }
+    }
+
+    function jumpToTx(idx) {
+      saveCurrentTxState();
+      loadTx(parseInt(idx));
+    }
+
+    function clearCurrentTx() {
+      studentAnswers[currentIndex] = [];
+      loadTx(currentIndex);
+    }
+
+    // --- Submission & Scoring ---
+    function confirmSubmitExam() {
+      saveCurrentTxState();
+
+      const name = document.getElementById("stdName").value.trim();
+      const sClass = document.getElementById("stdClass").value.trim();
+      const no = document.getElementById("stdNo").value.trim();
+
+      if (!name || !sClass || !no) {
+        document.getElementById("warningMsg").classList.remove("hidden");
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        alert("กรุณากรอก ชื่อ ชั้น และเลขที่ ก่อนส่งข้อสอบนะลูก!");
+        return;
+      }
+
+      if (!confirm("ยืนยันที่จะส่งข้อสอบชุดนี้หรือไม่? ส่งแล้วแก้ไขไม่ได้แล้วนะตัวตึง!")) {
+        return;
+      }
+
+      evaluateAll();
+    }
+
+    function evaluateAll() {
+      let score = 0;
+
+      transactions.forEach((tx, idx) => {
+        const userEntries = (studentAnswers[idx] || [])
+          .filter(r => r.acc !== "" && (parseFloat(r.dr) > 0 || parseFloat(r.cr) > 0))
+          .map(r => ({
+            acc: r.acc.trim(),
+            dr: parseFloat(r.dr) || 0,
+            cr: parseFloat(r.cr) || 0
+          }));
+
+        const expected = tx.answer;
+
+        if (userEntries.length === expected.length) {
+          let allMatch = true;
+          expected.forEach(exp => {
+            const match = userEntries.find(u => 
+              u.acc === exp.acc && 
+              Math.abs(u.dr - exp.dr) < 0.01 && 
+              Math.abs(u.cr - exp.cr) < 0.01
+            );
+            if (!match) allMatch = false;
+          });
+          if (allMatch) score++;
+        }
+      });
+
+      // Show Results
+      document.getElementById("resName").textContent = document.getElementById("stdName").value;
+      document.getElementById("resClass").textContent = document.getElementById("stdClass").value;
+      document.getElementById("resNo").textContent = document.getElementById("stdNo").value;
+      document.getElementById("resWarnings").textContent = switchTabCount;
+      document.getElementById("finalScore").textContent = score;
+      document.getElementById("submitTimestamp").textContent = "ส่งเมื่อ: " + new Date().toLocaleString('th-TH');
+
+      let feedback = "";
+      if (score >= 18) feedback = "🌟 สุดจัดปลัดบอก! ตัวแม่แห่งวงการ ปวส. เกรด 4 ชัวร์ไม่ต้องสืบ";
+      else if (score >= 14) feedback = "👍 ปังมาก! ผ่านเกณฑ์สบาย ๆ แต่แอบมีหลุดข้อคิดเลขยาก ๆ ไปนิด";
+      else if (score >= 10) feedback = "⚡ สู้เขาดิวะสู! กลาง ๆ ยังรอด แต่ไปติวการปิดภาษีสิ้นเดือนเพิ่มด่วน";
+      else feedback = "☕ ช็อตฟีลแรงมาก! มาพบครูพัฒน์หลังห้องเรียนหน่อยลูก ต้องเคลียร์กันยาว";
+
+      document.getElementById("scoreFeedback").textContent = feedback;
+      document.getElementById("scoreModal").classList.remove("hidden");
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
